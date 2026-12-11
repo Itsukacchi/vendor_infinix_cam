@@ -1,0 +1,174 @@
+diff --git a/configs/audio/audio_effects.xml b/configs/audio/audio_effects.xml
+index 424609a..11e5c78 100644
+--- a/configs/audio/audio_effects.xml
++++ b/configs/audio/audio_effects.xml
+@@ -27,6 +27,7 @@
+         <library name="vqe" path="libswvqe.so"/>
+         <library name="dap" path="libswdap.so"/>
+         <!-- DOLBY END -->
++            <library name="dtsaudio" path="libdtsaudio.so"/>
+     </libraries>
+ 
+     <!-- list of effects to load.
+@@ -72,6 +73,7 @@
+         <effect name="vqe" library="vqe" uuid="64a0f614-7fa4-48b8-b081-d59dc954616f"/>
+         <effect name="dap" library="dap" uuid="9d4921da-8225-4f29-aefa-39537a04bcaa"/>
+         <!-- DOLBY END -->
++            <effect name="dtsaudio" library="dtsaudio" uuid="146edfc0-7ed2-11e4-80eb-0002a5d5c51b"/>
+     </effects>
+     <!--  Transsion or Three-way Effect stream START -->
+     <!-- DOLBY ADD STREAM: don't remove it -->
+@@ -79,10 +81,13 @@
+ 
+     <postprocess>
+         <stream type="music">
++            <apply effect="dtsaudio"/>
+         </stream>
+         <stream type="ring">
++            <apply effect="dtsaudio"/>
+         </stream>
+         <stream type="alarm">
++            <apply effect="dtsaudio"/>
+         </stream>
+         <stream type="system">
+         </stream>
+diff --git a/configs/properties/system.prop b/configs/properties/system.prop
+index 93e11e7..62751ad 100644
+--- a/configs/properties/system.prop
++++ b/configs/properties/system.prop
+@@ -100,3 +100,9 @@ ro.infinity.soc=Mediatek Helio G99
+ ro.infinity.battery=5000 mAh
+ ro.infinity.display=1080 x 2460, 120 Hz
+ ro.infinity.camera=64MP + 2MP + 2MP
++
++# Override Animation
++persist.sys.activity_anim_perf_override=true
++
++# Lunaris string
++ro.lunaris.maintainer=Itsuka
+diff --git a/device.mk b/device.mk
+index e7dccef..ef33bb5 100644
+--- a/device.mk
++++ b/device.mk
+@@ -564,3 +564,7 @@ PRODUCT_COPY_FILES += \
+ 
+ # Inherit the proprietary files
+ $(call inherit-product, vendor/infinix/X6833B/X6833B-vendor.mk)
++
++# Transsion Stock Camera
++$(call inherit-product-if-exists, vendor/infinix/cam/cam-vendor.mk)
++$(call inherit-product-if-exists, vendor/infinix/dts/dts-vendor.mk)
+diff --git a/lineage_X6833B.mk b/lineage_X6833B.mk
+index 63d2afe..a70736f 100644
+--- a/lineage_X6833B.mk
++++ b/lineage_X6833B.mk
+@@ -14,6 +14,9 @@ $(call inherit-product, device/infinix/X6833B/device.mk)
+ # Inherit some common lineage stuff.
+ $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
+ 
++# Inherit Lunaris
++$(call soong_config_set,surfaceflinger,frame_rate_category_high,120)
++$(call soong_config_set,surfaceflinger,frame_rate_category_min,60)
+ 
+ BOARD_VENDOR := Infinix
+ PRODUCT_NAME := lineage_X6833B
+@@ -37,3 +40,7 @@ PERF_ANIM_OVERRIDE := true
+ # GMS Flagg if needed (remove #)
+ # WITH_GMS := true/false
+ 
++WITH_GMS := true
++WITH_GMS_COMMS_SUITE := false
++TARGET_USE_GPHOTOS := true
++SURFACE_FLINGER_BOOST := true
+diff --git a/sepolicy/vendor/audioserver.te b/sepolicy/vendor/audioserver.te
+index 7d91abe..c756217 100644
+--- a/sepolicy/vendor/audioserver.te
++++ b/sepolicy/vendor/audioserver.te
+@@ -1,3 +1,4 @@
+ get_prop(audioserver, vendor_mtk_audio_prop)
+ get_prop(audioserver, vendor_audioserver_prop)
+ 
++get_prop(audioserver, vendor_dts_audio_prop)
+diff --git a/sepolicy/vendor/file.te b/sepolicy/vendor/file.te
+index 3d546e6..e110613 100644
+--- a/sepolicy/vendor/file.te
++++ b/sepolicy/vendor/file.te
+@@ -35,3 +35,6 @@ type sysfs_wide_torch_file, fs_type, sysfs_type;
+ 
+ # VMAX
+ type aw87xxx_vmax, fs_type, sysfs_type;
++
++# DTS Audio
++type audio_vendor_data_file, file_type, data_file_type;
+diff --git a/sepolicy/vendor/file_contexts b/sepolicy/vendor/file_contexts
+index 2702fae..854df9c 100644
+--- a/sepolicy/vendor/file_contexts
++++ b/sepolicy/vendor/file_contexts
+@@ -82,3 +82,7 @@
+ /sys/devices/platform/soc/11d03000.i2c/i2c-7/7-0058/leds/vibrator_single(/.*)?                     u:object_r:sysfs_vibrator:s0
+ /sys/devices/platform/soc/11d04000.i2c/i2c-7/7-005a/leds/vibrator_single(/.*)?                     u:object_r:sysfs_vibrator:s0
+ /sys/devices/platform/soc/11d04000.i2c/i2c-8/8-005a/leds/vibrator_single(/.*)?                     u:object_r:sysfs_vibrator:s0
++
++# DTS Audio
++/data/vendor/audio/dts(/.*)?                                                             u:object_r:audio_vendor_data_file:s0
++/(system\/vendor|vendor)/data/camera(/.*)?    u:object_r:vendor_file:s0
+diff --git a/sepolicy/vendor/hal_audio_default.te b/sepolicy/vendor/hal_audio_default.te
+index 051a928..28498ba 100644
+--- a/sepolicy/vendor/hal_audio_default.te
++++ b/sepolicy/vendor/hal_audio_default.te
+@@ -14,3 +14,8 @@ rw_dir_file(hal_audio_default, sysfs_therm)
+ hal_client_domain(hal_audio_default, hal_power)
+ 
+ set_prop(hal_audio_default, vendor_mtk_audiohal_prop)
++
++# DTS Audio
++allow hal_audio_default audio_vendor_data_file:dir { search write add_name };
++allow hal_audio_default audio_vendor_data_file:file { read write create getattr open };
++get_prop(hal_audio_default, vendor_dts_audio_prop)
+diff --git a/sepolicy/vendor/property.te b/sepolicy/vendor/property.te
+index fe0136c..9d23055 100644
+--- a/sepolicy/vendor/property.te
++++ b/sepolicy/vendor/property.te
+@@ -6,3 +6,6 @@ vendor_internal_prop(vendor_dynamic_sensor_prop);
+ 
+ # NFC
+ vendor_internal_prop(vendor_nfc_prop);
++
++# DTS Audio
++vendor_public_prop(vendor_dts_audio_prop);
+diff --git a/sepolicy/vendor/property_contexts b/sepolicy/vendor/property_contexts
+index 3e411eb..620166a 100644
+--- a/sepolicy/vendor/property_contexts
++++ b/sepolicy/vendor/property_contexts
+@@ -38,3 +38,7 @@ persist.vendor.nfc.            u:object_r:vendor_nfc_prop:s0
+ 
+ # TEE property
+ vendor.tee.googlekey.status                          u:object_r:vendor_mtk_trustonic_tee_prop:s0
++
++# DTS Audio
++vendor.dts.audio.                           u:object_r:vendor_dts_audio_prop:s0
++ro.vendor.dts.                              u:object_r:vendor_dts_audio_prop:s0
+diff --git a/sepolicy/vendor/trancamserver.te b/sepolicy/vendor/trancamserver.te
+index 308ef1d..e677712 100644
+--- a/sepolicy/vendor/trancamserver.te
++++ b/sepolicy/vendor/trancamserver.te
+@@ -5,3 +5,9 @@ init_daemon_domain(trancamserver)
+ 
+ allow trancamserver hal_trancamserver_hwservice:hwservice_manager { find add };
+ allow trancamserver hidl_base_hwservice:hwservice_manager add;
++
++# Izinkan TranssionCamera (priv_app) berkomunikasi dengan trancamserver & data kamera
++binder_call(priv_app, trancamserver)
++allow priv_app hal_trancamserver_hwservice:hwservice_manager find;
++allow priv_app transsion_camera_data_file:dir { search getattr open read write add_name };
++allow priv_app transsion_camera_data_file:file { getattr open read write create };
+diff --git a/sepolicy/vendor/vendor_init.te b/sepolicy/vendor/vendor_init.te
+index 9e4512f..ddf318a 100644
+--- a/sepolicy/vendor/vendor_init.te
++++ b/sepolicy/vendor/vendor_init.te
+@@ -18,3 +18,5 @@ set_prop(vendor_init, vendor_mtk_camera_prop)
+ get_prop(vendor_init, vts_status_prop)
+ 
+ rw_dir_file(vendor_init, sysfs_ged)
++
++set_prop(vendor_init, vendor_dts_audio_prop)
