@@ -1,0 +1,123 @@
+android_app_import {
+    name: "TranssionCamera",
+    owner: "infinix",
+    apk: "proprietary/system/priv-app/TranssionCamera/TranssionCamera.apk",
+    presigned: true,
+    preprocessed: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    privileged: true,
+    overrides: ["Camera2", "Aperture", "Glimpse"],
+}
+
+cc_prebuilt_library_shared {
+    name: "libarcsoft_chart_free_calibration",
+    owner: "infinix",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/system/lib64/libarcsoft_chart_free_calibration.so"],
+        },
+    },
+    check_elf_files: false,
+    prefer: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libarcsoft_dualcam_wt_calibration",
+    owner: "infinix",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/system/lib64/libarcsoft_dualcam_wt_calibration.so"],
+        },
+    },
+    check_elf_files: false,
+    prefer: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libarcsoft_dualcam_wt_verification",
+    owner: "infinix",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/system/lib64/libarcsoft_dualcam_wt_verification.so"],
+        },
+    },
+    check_elf_files: false,
+    prefer: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libtran_camprofiles",
+    owner: "infinix",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/system/lib64/libtran_camprofiles.so"],
+        },
+        android_arm: {
+            srcs: ["proprietary/system/lib/libtran_camprofiles.so"],
+        },
+    },
+    check_elf_files: false,
+    prefer: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libtrancamapp_filelockmgr",
+    owner: "infinix",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/system/lib64/libtrancamapp_filelockmgr.so"],
+        },
+    },
+    check_elf_files: false,
+    prefer: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libtranssion_cali_veri",
+    owner: "infinix",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/system/lib64/libtranssion_cali_veri.so"],
+        },
+    },
+    check_elf_files: false,
+    prefer: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "vendor.transsion.hardware.trandatacenter@1.0",
+    owner: "infinix",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["proprietary/system/lib64/vendor.transsion.hardware.trandatacenter@1.0.so"],
+        },
+        android_arm: {
+            srcs: ["proprietary/system/lib/vendor.transsion.hardware.trandatacenter@1.0.so"],
+        },
+    },
+    check_elf_files: false,
+    prefer: true,
+}
