@@ -15,3 +15,6 @@ PRODUCT_SYSTEM_PROPERTIES += \
     ro.camera.sound.forced=0 \
     persist.vendor.camera.privapp.list=com.transsion.camera \
     vendor.camera.aux.packagelist=com.transsion.camera
+
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*,$(LOCAL_PATH)/proprietary/vendor,$(TARGET_COPY_OUT_VENDOR))
